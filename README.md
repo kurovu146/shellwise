@@ -273,7 +273,7 @@ sw search [--query <text>]     # Interactive fuzzy search (same as Ctrl+R)
 sw delete [query]              # Interactively search & delete an entry
 sw import [zsh|bash|fish|powershell]  # Import your existing shell history
 sw stats                       # Usage statistics
-sw prune --days <n>            # Remove entries older than n days
+sw prune --days <n>            # Remove entries older than n days (n is required)
 sw daemon start|stop|status    # Manage the background daemon
 sw version                     # Show version (and notify if an update exists)
 ```

@@ -178,9 +178,8 @@ async function main(): Promise<void> {
       }
 
       case "prune": {
-        const flags = parseFlags(args.slice(1));
-        const days = parseInt(flags.days || "90");
-        runPrune(days);
+        const code = runPrune(args.slice(1));
+        if (code !== 0) process.exitCode = code;
         break;
       }
 
