@@ -144,3 +144,19 @@ describe.skipIf(!fish)("__sw_suggest over the socket", () => {
     expect(clean).toContain("common │");
   });
 });
+
+describe.skipIf(!fish)("__sw_postexec over the socket", () => {
+  test("a multi-line command is sent as one request", () => {
+    const daemon = startFakeDaemon("OK\n\n");
+    // Should the fallback `shellwise add` ever run, keep it off the real history.
+    const dir = mkdtempSync(join(tmpdir(), "sw-fpost-"));
+    runFishProbe(`__sw_postexec (printf 'cat <<X\\nSTOP\\nX\\ty' | string collect)`, {
+      SHELLWISE_SOCKET: daemon.socket,
+      SHELLWISE_DAEMON_SOCKET: join(dir, "none.sock"),
+      XDG_DATA_HOME: dir,
+    });
+    const requests = daemon.requests();
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toStartWith("ADD\tcat <<X STOP X y\t");
+  });
+});

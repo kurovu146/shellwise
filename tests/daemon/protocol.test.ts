@@ -37,6 +37,27 @@ describe("SUGGEST request", () => {
   });
 });
 
+describe("a value cannot break the one-line framing", () => {
+  test("line breaks and tabs in any ADD field become spaces", () => {
+    const line = serializeRequest({
+      type: "ADD",
+      command: "cat <<X\nSTOP\r\nX\ty",
+      cwd: "/tmp/a\nb",
+      exitCode: 0,
+      duration: 12,
+      session: "s\t1",
+      shell: "bash",
+    });
+    expect(line).toBe("ADD\tcat <<X STOP  X y\t/tmp/a b\t0\t12\ts 1\tbash\n");
+  });
+
+  test("a multi-line SUGGEST query stays one request", () => {
+    expect(serializeRequest({ type: "SUGGEST", query: "git\nSTOP", limit: 5, tagged: false })).toBe(
+      "SUGGEST\tgit STOP\t5\n"
+    );
+  });
+});
+
 describe("formatSuggestResponse", () => {
   const results = [
     { command: "git status", source: "history" as const },

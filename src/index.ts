@@ -13,6 +13,7 @@ import { closeDb } from "./db/connection";
 import { checkForUpdate } from "./utils/update-check";
 import { startServer, isDaemonRunning, isDaemonLive, getDaemonInfo } from "./daemon/server";
 import { daemonRequest, probeDaemon } from "./daemon/client";
+import { serializeRequest } from "./daemon/protocol";
 import { selfCommand } from "./utils/self";
 import { getDataDir } from "./utils/paths";
 import { resolve as resolvePath } from "path";
@@ -103,7 +104,9 @@ async function main(): Promise<void> {
         const limit = flags.limit ? parseInt(flags.limit) : 5;
 
         // Try daemon first (fast path ~1-3ms)
-        const result = await daemonRequest(`SUGGEST\t${flags.query}\t${limit}\n`);
+        const result = await daemonRequest(
+          serializeRequest({ type: "SUGGEST", query: flags.query, limit, tagged: false })
+        );
         if (result) {
           process.stdout.write(result.join("\n"));
         } else {
@@ -122,10 +125,17 @@ async function main(): Promise<void> {
         }
 
         // Try daemon first
-        // Strip tabs from command to avoid breaking protocol delimiter
-        const safeCommand = addCmd.replace(/\t/g, " ");
-        const addMsg = `ADD\t${safeCommand}\t${flags.cwd || ""}\t${flags["exit-code"] || "0"}\t${flags.duration || "0"}\t${flags.session || ""}\t${flags.shell || ""}\n`;
-        const addResult = await daemonRequest(addMsg);
+        const addResult = await daemonRequest(
+          serializeRequest({
+            type: "ADD",
+            command: addCmd,
+            cwd: flags.cwd || "",
+            exitCode: parseInt(flags["exit-code"] || "0"),
+            duration: parseInt(flags.duration || "0"),
+            session: flags.session || "",
+            shell: flags.shell || "",
+          })
+        );
         if (!addResult) {
           // Fallback: direct
           runAdd({

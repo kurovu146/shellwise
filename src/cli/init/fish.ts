@@ -326,7 +326,10 @@ function __sw_postexec --on-event fish_postexec
     set -l st \$status
     test -n "\$argv[1]"; or return
     __sw_clear
-    __sw_send (printf 'ADD\\t%s\\t%s\\t%s\\t%s\\t%s\\tfish' \$argv[1] \$PWD \$st \$CMD_DURATION \$SW_SESSION_ID) >/dev/null
+    # The protocol is one tab-separated line: a multi-line command sent raw
+    # would be cut short, and its other lines run as requests of their own.
+    set -l safe (string replace -ra '[\\t\\r\\n]' ' ' -- "\$argv[1]" "\$PWD")
+    __sw_send (printf 'ADD\\t%s\\t%s\\t%s\\t%s\\t%s\\tfish' \$safe[1] \$safe[2] \$st \$CMD_DURATION \$SW_SESSION_ID) >/dev/null
     or command ${bin} add --command "\$argv[1]" --cwd "\$PWD" --exit-code \$st --duration \$CMD_DURATION --session "\$SW_SESSION_ID" --shell fish &>/dev/null &
 end
 

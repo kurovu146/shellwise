@@ -44,12 +44,15 @@ export interface PingRequest {
 
 export type Request = SuggestRequest | AddRequest | StopRequest | PingRequest;
 
+/** A request is one tab-separated line: a tab or line break inside a value would split it. */
+const field = (value: string) => value.replace(/[\t\r\n]/g, " ");
+
 export function serializeRequest(req: Request): string {
   switch (req.type) {
     case "SUGGEST":
-      return `SUGGEST\t${req.query}\t${req.limit}${req.tagged ? "\tv2" : ""}\n`;
+      return `SUGGEST\t${field(req.query)}\t${req.limit}${req.tagged ? "\tv2" : ""}\n`;
     case "ADD":
-      return `ADD\t${req.command}\t${req.cwd}\t${req.exitCode}\t${req.duration}\t${req.session}\t${req.shell}\n`;
+      return `ADD\t${field(req.command)}\t${field(req.cwd)}\t${req.exitCode}\t${req.duration}\t${field(req.session)}\t${field(req.shell)}\n`;
     case "STOP":
       return `STOP\n`;
     case "PING":
