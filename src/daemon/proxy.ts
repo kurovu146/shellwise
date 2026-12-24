@@ -20,6 +20,12 @@ import { unlinkSync, existsSync, chmodSync } from "fs";
 import { connect } from "net";
 import type { Socket } from "bun";
 
+/**
+ * No body, but a finished reply: without the blank line the client reads the
+ * next reply as the rest of this one (see protocol.ts).
+ */
+const EMPTY_REPLY = "\n\n";
+
 export interface FilterResult {
   forward: boolean;
   /** Reply to send back without involving the daemon. */
@@ -28,7 +34,7 @@ export interface FilterResult {
 
 export function filterRequest(line: string, allowWrite: boolean): FilterResult {
   const req = parseRequest(line);
-  if (!req) return { forward: false, response: "\n" };
+  if (!req) return { forward: false, response: EMPTY_REPLY };
 
   switch (req.type) {
     case "SUGGEST":
@@ -44,7 +50,7 @@ export function filterRequest(line: string, allowWrite: boolean): FilterResult {
 
     case "STOP":
       // A remote host must never be able to shut down the local daemon.
-      return { forward: false, response: "\n" };
+      return { forward: false, response: EMPTY_REPLY };
   }
 }
 
@@ -74,14 +80,14 @@ function askUpstream(upstreamPath: string, message: string): Promise<string> {
       socket.destroy();
       resolve(reply);
     };
-    const timer = setTimeout(() => done("\n"), UPSTREAM_TIMEOUT_MS);
+    const timer = setTimeout(() => done(EMPTY_REPLY), UPSTREAM_TIMEOUT_MS);
 
     socket.on("connect", () => socket.write(message));
     socket.on("data", (chunk) => {
       data += chunk.toString();
       if (data.includes("\n\n")) done(data);
     });
-    socket.on("error", () => done("\n"));
+    socket.on("error", () => done(EMPTY_REPLY));
   });
 }
 
@@ -111,7 +117,7 @@ export function startProxy(opts: ProxyOptions): Proxy {
 
           const verdict = filterRequest(line, allowWrite);
           if (!verdict.forward) {
-            socket.write(verdict.response ?? "\n");
+            socket.write(verdict.response ?? EMPTY_REPLY);
             continue;
           }
           askUpstream(upstreamPath, line + "\n").then((reply) => {

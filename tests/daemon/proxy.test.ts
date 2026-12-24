@@ -43,6 +43,14 @@ describe("filterRequest — write enabled", () => {
   });
 });
 
+describe("filterRequest — reply framing", () => {
+  // A reply without its blank line is never seen as finished: the client reads
+  // the next one as its continuation, and every later answer is off by one.
+  test.each(["PING", "STOP", "NONSENSE\tfoo", "ADD\tls\t/tmp\t0\t1\ts\tzsh"])("%p gets a finished reply", (line) => {
+    expect(filterRequest(line, false).response).toEndWith("\n\n");
+  });
+});
+
 // ─── End-to-end over real Unix sockets ──────────────────────
 
 const cleanup: Array<() => void> = [];
@@ -84,9 +92,8 @@ function ask(socketPath: string, message: string): Promise<string> {
     socket.on("connect", () => socket.write(message));
     socket.on("data", (chunk) => {
       data += chunk.toString();
-      // Protocol: an empty line terminates the response — which for an empty
-      // reply means the whole response is just "\n".
-      if (data.includes("\n\n") || data.startsWith("\n")) {
+      // Protocol: a blank line ends every reply, an empty one ("\n\n") too.
+      if (data.includes("\n\n")) {
         clearTimeout(timer);
         socket.destroy();
         resolve(data);
@@ -154,6 +161,28 @@ describe("startProxy", () => {
     await ask(listen, "SUGGEST\tls\t5\n");
 
     expect(daemon.received).toEqual(["SUGGEST\tgit\t5", "SUGGEST\tls\t5"]);
+  });
+
+  test("a daemon outage does not shift the replies that follow it", async () => {
+    const proxy = startProxy({ listenPath: listen, upstreamPath: upstream });
+    cleanup.push(() => proxy.stop());
+    const socket = connect(listen);
+    cleanup.push(() => socket.destroy());
+    let data = "";
+    socket.on("data", (chunk) => (data += chunk.toString()));
+    const until = async (done: () => boolean) => {
+      const deadline = Date.now() + 2000;
+      while (!done() && Date.now() < deadline) await Bun.sleep(10);
+    };
+
+    // Nobody listens upstream yet.
+    socket.write("SUGGEST\tfirst\t5\n");
+    await until(() => data.length > 0);
+    startFakeDaemon(upstream);
+    socket.write("SUGGEST\tsecond\t5\n");
+    await until(() => data.includes("upstream-reply\n\n"));
+
+    expect(data).toBe("\n\nupstream-reply\n\n");
   });
 
   test("removes its socket file on stop", () => {
