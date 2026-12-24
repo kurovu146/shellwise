@@ -330,6 +330,8 @@ On Windows the same files live under `%USERPROFILE%\.local\share\shellwise` and
 daemon's per-user socket file is in `%TEMP%`. It is protected by the permissions of your own
 `%TEMP%` folder, not by a file mode.
 
+In zsh, bash and fish, a command typed with a leading space is not recorded — use it for lines that hold a secret.
+
 In PowerShell, a line that PSReadLine's built-in rule keeps out of its own history file is not
 recorded either. That rule is a word match (`password`, `asplaintext`, `token`, `apikey`, `secret`;
 the PSReadLine 2.0 that ships with Windows PowerShell 5.1 matches any `key`), not secret detection:

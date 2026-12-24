@@ -52,10 +52,16 @@ describe("recording shellwise's own commands", () => {
     expect(stored()).toContain("sw stats");
   });
 
-  test("still refuses what was never worth recording", () => {
-    add(" leading-space-command");
+  test("a leading space keeps a command out of the history", () => {
+    // Looked up without the space: that is how a recorded command is stored.
+    expect(add(" export SECRET=daemon")).toBe("OK\n\n");
+    runAdd({ command: " export SECRET=cli", exitCode: 0 });
+    expect(stored()).not.toContain("export SECRET=daemon");
+    expect(stored()).not.toContain("export SECRET=cli");
+  });
+
+  test("still refuses a one-character command", () => {
     add("x");
-    expect(stored()).not.toContain(" leading-space-command");
     expect(stored()).not.toContain("x");
   });
 

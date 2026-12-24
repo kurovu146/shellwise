@@ -106,8 +106,10 @@ export function handleRequest(raw: string): string {
     }
 
     case "ADD": {
+      // A leading space means "do not record this"; check it before trimming.
+      if (req.command.startsWith(" ")) return "OK\n\n";
       const cmd = req.command.trim();
-      if (!cmd || cmd.length < 2 || cmd.startsWith(" ")) return "OK\n\n";
+      if (cmd.length < 2) return "OK\n\n";
       if (req.exitCode !== 0) return "OK\n\n";
       // shellwise's own commands are recorded like any other: the internal
       // calls never reach this path (suggestions go over the socket, Ctrl+R

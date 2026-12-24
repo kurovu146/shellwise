@@ -16,7 +16,10 @@ __sw_preexec() {
   # shell, which would then save the parent's command again on its first
   # prompt — with the child's cwd and session id.
   __SW_START_TIME=\$SECONDS
-  __SW_COMMAND="\$(HISTTIMEFORMAT= history 1 | sed 's/^[ ]*[0-9]*[ ]*//')"
+  # Strip only what \`history\` itself prints: the number, a "*" on an edited
+  # entry (else a space) and one space. A further space was typed, and tells
+  # \`add\` not to record the command.
+  __SW_COMMAND="\$(HISTTIMEFORMAT= history 1 | sed '1s/^ *[0-9]*[* ] //')"
 }
 
 __sw_precmd() {
